@@ -37,9 +37,6 @@ class ServiceRequestRepoImpl implements ServiceRequestRepo {
       }
       final form = FormData.fromMap(payload.fields);
       final ids = payload.serviceIds;
-      if (ids.length > 1) {
-        form.fields.addAll(ids.map((id) => MapEntry('services[]', '$id')));
-      }
       for (final path in payload.photos) {
         final extension = path.toLowerCase().split('.').last;
         if (!['png', 'jpg', 'jpeg', 'webp'].contains(extension) ||
@@ -50,33 +47,58 @@ class ServiceRequestRepoImpl implements ServiceRequestRepo {
           MapEntry('image_of_place[]', await MultipartFile.fromFile(path)),
         );
       }
+      final headers = {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      };
+      if (ids.length > 1) {
+        Future<Set<int>> missing() async => payload.missingServices(
+          await dioConsumer.get(EndPoints.cart, headers: headers),
+        );
+        try {
+          for (final id in await missing()) {
+            final added = await dioConsumer.post(
+              EndPoints.addToCart,
+              data: {'service_id': id},
+              headers: headers,
+            );
+            if (added is! Map || added['status'] != true) {
+              return Left(_failure(added));
+            }
+          }
+          // Checkout consumes the entire cart, including any products.
+          if ((await missing()).isNotEmpty) {
+            throw const FormatException('serviceCartConflict');
+          }
+        } on FormatException catch (error) {
+          if (error.message != 'serviceCartConflict') rethrow;
+          return Left(ServerFailure(errMessage: 'serviceCartConflict'.tr()));
+        }
+      }
       final response = await dioConsumer.post(
-        ids.length == 1
-            ? EndPoints.serviceRequest(ids.single)
-            : EndPoints.requestService,
+        ids.length == 1 ? EndPoints.serviceRequest(ids.single) : EndPoints.checkout,
         data: form,
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
+        headers: headers,
       );
       if (response is Map<String, dynamic> && response['status'] == true) {
         return Right(ServiceRequestModel.fromJson(response));
       }
-      final message = response is Map ? response['message'] : null;
-      return Left(
-        ServerFailure(
-          errMessage: message is String
-              ? message
-              : message is Map
-              ? '${message['ar'] ?? message['en'] ?? AppStrings.serverConnectionFailed.tr()}'
-              : AppStrings.serverConnectionFailed.tr(),
-        ),
-      );
+      return Left(_failure(response));
     } catch (_) {
       return Left(
         ServerFailure(errMessage: AppStrings.serverConnectionFailed.tr()),
       );
     }
+  }
+
+  ServerFailure _failure(dynamic response) {
+    final message = response is Map ? response['message'] : null;
+    return ServerFailure(
+      errMessage: message is String
+          ? message
+          : message is Map
+          ? '${message['ar'] ?? message['en'] ?? AppStrings.serverConnectionFailed.tr()}'
+          : AppStrings.serverConnectionFailed.tr(),
+    );
   }
 }

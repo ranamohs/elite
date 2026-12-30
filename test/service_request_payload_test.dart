@@ -22,6 +22,37 @@ OrderDraft draft(List<CatalogItem> items) => OrderDraft(
   ..timeMinutes = 600;
 
 void main() {
+  final payload = ServiceRequestPayload.fromOrder(draft([service(5), service(2)]));
+  Map<String, dynamic> cart(List<dynamic> items) => {
+    'status': true,
+    'cart': {'items': items},
+  };
+  Map<String, dynamic> line(int id) => {
+    'service': {'id': id},
+    'quantity': 1,
+  };
+
+  test('retry adds only missing services', () {
+    expect(payload.missingServices(cart([])), {5, 2});
+    expect(payload.missingServices(cart([line(2)])), {5});
+    expect(payload.missingServices(cart([line(2), line(5)])), isEmpty);
+  });
+
+  test('do not submit extra services, products or repeated quantities', () {
+    for (final item in [
+      line(8),
+      line(5),
+      {...line(2), 'quantity': 2},
+      {'product': {'id': 2}, 'quantity': 1},
+    ]) {
+      expect(
+        () => payload.missingServices(cart([line(5), item])),
+        throwsFormatException,
+      );
+    }
+    expect(() => payload.missingServices({'status': false}), throwsFormatException);
+  });
+
   test('one appointment covers all selected services', () {
     final order = draft([service(5), service(2)]);
     final payload = ServiceRequestPayload.fromOrder(order);

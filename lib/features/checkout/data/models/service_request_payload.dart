@@ -2,6 +2,28 @@ import 'order_draft.dart';
 
 class ServiceRequestPayload {
   final List<int> serviceIds;
+
+  // Adding an existing service increments its quantity on the server.
+  Set<int> missingServices(dynamic response) {
+    final cart = response is Map && response['status'] == true
+        ? response['cart']
+        : null;
+    final items = cart is Map ? cart['items'] : null;
+    if (items is! List) throw const FormatException('invalidCartResponse');
+    final missing = serviceIds.toSet();
+    for (final item in items) {
+      final service = item is Map ? item['service'] : null;
+      if (item is! Map ||
+          item['product'] != null ||
+          item['quantity'] != 1 ||
+          service is! Map ||
+          !missing.remove(service['id'])) {
+        throw const FormatException('serviceCartConflict');
+      }
+    }
+    return missing;
+  }
+
   final Map<String, dynamic> fields;
   final List<String> photos;
   const ServiceRequestPayload({

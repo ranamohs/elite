@@ -1,4 +1,5 @@
 {
+  "serviceCartConflict": "Your cart differs from the selected services. Review it before confirming.",
   "welcome": "Welcome Back",
   "selectYourLanguage": "اختار اللغة",
   "chooseYourLanguageSubtitle": "Choose your language",
