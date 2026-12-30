@@ -36,6 +36,10 @@ class ServiceRequestRepoImpl implements ServiceRequestRepo {
         return Left(ServerFailure(errMessage: 'loginRequiredForOrder'.tr()));
       }
       final form = FormData.fromMap(payload.fields);
+      final ids = payload.serviceIds;
+      if (ids.length > 1) {
+        form.fields.addAll(ids.map((id) => MapEntry('services[]', '$id')));
+      }
       for (final path in payload.photos) {
         final extension = path.toLowerCase().split('.').last;
         if (!['png', 'jpg', 'jpeg', 'webp'].contains(extension) ||
@@ -47,7 +51,9 @@ class ServiceRequestRepoImpl implements ServiceRequestRepo {
         );
       }
       final response = await dioConsumer.post(
-        EndPoints.serviceRequest(payload.serviceId),
+        ids.length == 1
+            ? EndPoints.serviceRequest(ids.single)
+            : EndPoints.requestService,
         data: form,
         headers: {
           'Accept': 'application/json',

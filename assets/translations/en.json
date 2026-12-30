@@ -123,7 +123,7 @@
   "loginRequiredForCart": "Please sign in to add products to your cart",
   "loginRequiredForOrder": "Please sign in to request a service",
   "invalidOrderImage": "Photos must be PNG, JPG or WEBP and no larger than 2 MB",
-  "invalidServiceSelection": "Select one service and a valid appointment per booking",
+  "invalidServiceSelection": "Select at least one service and a valid appointment",
   "orderDetailsTooLong": "Notes may contain up to 500 characters and the address up to 255 characters",
   "maintenanceContracts": "Maintenance Contracts",
   "allCategories": "All Categories",

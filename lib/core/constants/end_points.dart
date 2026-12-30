@@ -34,6 +34,7 @@ class EndPoints {
   static const String categories = "/main-categories";
   static const String offers = "/offers";
 
+  static const String requestService = "/request";
   static const String deleteAccount = "/profile/delete";
   static const String logout = "/logout";
   static const String updateProfile = "/profile/update";

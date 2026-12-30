@@ -246,7 +246,7 @@ class _CategoryCatalogViewState extends State<CategoryCatalogView> {
         .where((item) => item.isProduct == showProducts)
         .toList();
     if (items.isEmpty) return;
-    if (items.length > 1) {
+    if (showProducts && items.length > 1) {
       final chosen = await showModalBottomSheet<CatalogItem>(
         context: context,
         builder: (context) => SafeArea(
@@ -256,11 +256,9 @@ class _CategoryCatalogViewState extends State<CategoryCatalogView> {
               Padding(
                 padding: EdgeInsets.all(18.w),
                 child: Text(
-                  showProducts
-                      ? (ar ? 'اختاري المنتج اللي عايزة تكمّلي طلبه' : 'Choose the product to order')
-                      : (ar
-                          ? 'كل خدمة لها طلب منفصل. اختاري خدمة للتأكيد والباقي هيفضل محدد.'
-                          : 'Choose one service per booking. Your other selections will stay selected.'),
+                  ar
+                      ? 'اختاري المنتج اللي عايزة تكمّلي طلبه'
+                      : 'Choose the product to order',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
